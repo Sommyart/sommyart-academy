@@ -72,11 +72,12 @@ export default function LmsTab({ setMsg }) {
   const [nl, setNl] = useState({ title: '', description: '' }); const [file, setFile] = useState(null); const [up, setUp] = useState(null); const [quizFor, setQuizFor] = useState(null); const [prog, setProg] = useState(null); const [subs, setSubs] = useState(null);
   const track = (name) => { const t0 = Date.now(); setUp({ name, pct: 0, loaded: 0, total: 0, speed: 0 }); return (loaded, total) => { const sec = (Date.now() - t0) / 1000; setUp({ name, loaded, total, pct: Math.min(100, Math.round(loaded / total * 100)), speed: sec > 1 ? loaded / sec : 0 }); }; };
   useEffect(() => { if (!up) return; const h = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h); }, [!!up]);
-  const load = async () => { try { const { data } = await api({ type: 'get' }); setData(data); } catch (x) { setMsg('✗ ' + x.message); } };
+  const [prods, setProds] = useState([]);
+  const load = async () => { try { const { data } = await api({ type: 'get' }); setData(data); const r = await fetch('/api/admin/mcsales', { method: 'POST', body: JSON.stringify({ type: 'list' }) }); if (r.ok) setProds((await r.json()).products || []); } catch (x) { setMsg('✗ ' + x.message); } };
   useEffect(() => { load(); }, []);
   if (!data) return <p>Loading courses…</p>;
   const course = data.courses.find(c => c.id === cid); const lessons = data.lessons.filter(l => l.course_id === cid).sort((a, b) => a.position - b.position);
-  async function saveCourse(e) { e.preventDefault(); setBusy('c'); try { const { course: c } = await api({ type: 'course-save', course: edit }); await load(); setCid(c.id); setEdit(null); setMsg('✓ Course saved.'); } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); }
+  async function saveCourse(e) { e.preventDefault(); setBusy('c'); try { const { course: c } = await api({ type: 'course-save', course: edit }); const had = prods.find(p => p.slug === (c.mc_slug || c.slug)); if (edit.sell || had) await api({ type: 'sell', id: c.id, price: edit.sell_price, active: !!edit.sell }); await load(); setCid(c.id); setEdit(null); setMsg('✓ Course saved.'); } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); }
   async function addLesson(e) {
     e.preventDefault(); if (!nl.title.trim()) return; setBusy('l');
     try {
@@ -98,7 +99,7 @@ export default function LmsTab({ setMsg }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <select value={cid} onChange={e => { setCid(e.target.value); setEdit(null); setProg(null); }} style={{ flex: '1 1 260px' }}><option value="">Choose a course…</option>{data.courses.map(c => <option key={c.id} value={c.id}>{c.title}{c.published ? '' : ' (draft)'}</option>)}</select>
         <button className="btn btn-dark sm" onClick={() => { setEdit({ ...blank }); setCid(''); }}>+ New course</button>
-        {course && <button className="btn sm" style={{ border: '1px solid #ddd' }} onClick={() => setEdit({ ...course })}>Edit course</button>}
+        {course && <button className="btn sm" style={{ border: '1px solid #ddd' }} onClick={() => { const pr = prods.find(p => p.slug === (course.mc_slug || course.slug)); setEdit({ ...course, sell: !!pr?.active, sell_price: pr ? String(pr.price) : '' }); }}>Edit course</button>}
         <button className="btn sm" style={{ border: '1px solid #ddd' }} disabled={busy === 'cors'} onClick={async () => { setBusy('cors'); await doAct({ type: 'cors' }, '✓ Video uploads allowed.'); setBusy(''); }}>Allow video uploads (once)</button>
       </div>
     </div>
@@ -109,7 +110,11 @@ export default function LmsTab({ setMsg }) {
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 8 }}>
         <label style={{ fontWeight: 400 }}>Who can watch: <select value={edit.access} onChange={e => setEdit({ ...edit, access: e.target.value })} style={{ width: 'auto' }}><option value="all">All enrolled students</option><option value="vip">VIP students only</option></select></label>
         <label style={{ fontWeight: 400 }}>Only students who enrolled from: <input type="date" style={{ width: 'auto' }} value={day(edit.open_from)} onChange={e => setEdit({ ...edit, open_from: e.target.value ? e.target.value + 'T00:00:00+01:00' : '' })} /> <small style={{ color: '#666' }}>(leave empty for all students)</small></label>
-        <label style={{ fontWeight: 400 }}>Live masterclass: <select value={edit.mc_slug || ''} onChange={e => setEdit({ ...edit, mc_slug: e.target.value })} style={{ width: 'auto' }}><option value="">Not linked</option><option value="ai-creative-builder">AI Creative Builder Masterclass</option><option value="ai-video-creation">AI Video Creation &amp; Prompt Engineering</option></select> <small style={{ color: '#666' }}>(when linked: everyone who paid + VIP; also all students if “All enrolled students” is chosen)</small></label>
+        <div style={{ flexBasis: '100%', background: '#F4F2FF', borderRadius: 12, padding: 12 }}>
+          <label style={{ fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', margin: 0 }}><input type="checkbox" style={{ width: 18, height: 18 }} checked={!!edit.sell} onChange={e => setEdit({ ...edit, sell: e.target.checked })} /> 💰 Sell this course to the public</label>
+          {edit.sell && <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}><span>Price (₦)</span><input type="number" min="100" style={{ width: 140 }} placeholder="e.g. 25000" value={edit.sell_price ?? ''} onChange={e => setEdit({ ...edit, sell_price: e.target.value })} />
+            <small style={{ color: '#5B5880', flexBasis: '100%' }}>Creates a sales page at /masterclass/{edit.mc_slug || edit.slug || 'your-course'} with Paystack and bank transfer. Buyers get access automatically. Who gets it free is set by "Who can watch" above (all students, or VIP only). Set special prices for individual people in 🎟 Masterclass sales.</small></div>}
+        </div>
         <label style={{ fontWeight: 400, display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" style={{ width: 18, height: 18 }} checked={!!edit.published} onChange={e => setEdit({ ...edit, published: e.target.checked })} /> Published (students can see it)</label>
       </div>
       <label style={{ marginTop: 10 }}>Project brief (optional) <small style={{ fontWeight: 400, color: '#666' }}>Shows a "Submit your project" box where students paste a link or upload a video. Leave empty for no project.</small></label><textarea rows={3} value={edit.project_prompt || ''} onChange={e => setEdit({ ...edit, project_prompt: e.target.value })} />
@@ -118,7 +123,7 @@ export default function LmsTab({ setMsg }) {
     </form>}
     {course && !edit && <>
       <div className="formcard" style={{ maxWidth: 860, marginTop: 16 }}>
-        <b>{course.title}</b> <span className={'pill ' + (course.published ? 'approved' : 'pending')}>{course.published ? 'Published' : 'Draft'}</span> <small style={{ color: '#666' }}>· {course.mc_slug ? 'Masterclass buyers + VIP' : course.access === 'vip' ? 'VIP only' : 'All enrolled students'} · {course.open_from ? `enrolled from ${new Date(course.open_from).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' })}` : 'all enrollment dates'} · certificate: “{course.cert_name}” · /learn/{course.slug}</small>
+        <b>{course.title}</b> <span className={'pill ' + (course.published ? 'approved' : 'pending')}>{course.published ? 'Published' : 'Draft'}</span> <small style={{ color: '#666' }}>· {(course.access === 'vip' ? 'VIP only' : 'All enrolled students') + (prods.find(p => p.slug === course.mc_slug)?.active ? ` · 💰 on sale for ₦${Number(prods.find(p => p.slug === course.mc_slug).price).toLocaleString('en-NG')}` : '')} · {course.open_from ? `enrolled from ${new Date(course.open_from).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' })}` : 'all enrollment dates'} · certificate: “{course.cert_name}” · /learn/{course.slug}</small>
         <h4 style={{ margin: '16px 0 8px' }}>Lessons ({lessons.length})</h4>
         <UploadBar u={up} />
         {lessons.map((l, i) => <div key={l.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #f0f0f0', flexWrap: 'wrap' }}>

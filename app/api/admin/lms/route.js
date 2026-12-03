@@ -19,6 +19,11 @@ export async function POST(req) {
       const r = await rpc('lms_course_save', { p: { ...c, title: c.title.trim(), cert_name: c.cert_name.trim(), slug: slugify(c.slug || c.title) } });
       revalidatePath('/learn'); return out(r, 'course');
     }
+    case 'sell': {
+      const price = b.price === '' || b.price == null ? null : Math.round(Number(b.price));
+      if (b.active && !(price >= 100)) return bad('Enter a price of at least ₦100 to sell this course');
+      const r = await rpc('lms_sell', { p_course: b.id, p_price: price, p_active: !!b.active }); revalidatePath('/'); return r.error ? bad('Could not save the price') : NextResponse.json({ product: r.data });
+    }
     case 'course-delete': return out(await rpc('lms_course_delete', { p_id: b.id }), 'ok');
     case 'lesson-save': { if (!b.lesson?.title?.trim()) return bad('Lesson title is required'); return out(await rpc('lms_lesson_save', { p: b.lesson }), 'lesson'); }
     case 'lesson-delete': return out(await rpc('lms_lesson_delete', { p_id: b.id }), 'ok');

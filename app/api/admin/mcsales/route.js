@@ -17,6 +17,16 @@ export async function POST(req) {
     const { data, error } = await supabase.rpc('mc_product_save', { k, p: { ...p, price } });
     return error ? bad('Could not save') : NextResponse.json({ product: data });
   }
+  if (b.type === 'override') {
+    const email = String(b.email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('Enter a valid email');
+    const price = b.remove ? null : Math.round(Number(b.price)); if (!b.remove && !(price >= 0)) return bad('Enter a valid price');
+    const { error } = await supabase.rpc('mc_override_set', { k, p_slug: b.slug, p_email: email, p_price: price }); return error ? bad('Could not save') : NextResponse.json({ ok: true });
+  }
+  if (b.type === 'paylink') {
+    const email = String(b.email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('Enter a valid email');
+    const { data, error } = await supabase.rpc('mco_link', { k, p_slug: b.slug, p_email: email, p_name: String(b.name || '').slice(0, 120) });
+    return error ? bad('Could not create link') : NextResponse.json({ url: `${process.env.SITE_URL || 'https://www.sommyartacademy.site'}/masterclass/pay/${data}` });
+  }
   if (b.type === 'confirm') { const r = await mcConfirm(String(b.token || ''), 'transfer', null); return r.ok ? NextResponse.json(r) : bad(r.reason); }
   if (b.type === 'reject') { const { error } = await supabase.rpc('mco_reject', { k, p_id: b.id }); return error ? bad('Could not update') : NextResponse.json({ ok: true }); }
   if (b.type === 'send-link') {
