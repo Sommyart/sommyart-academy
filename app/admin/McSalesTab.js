@@ -12,6 +12,7 @@ export default function McSalesTab({ setMsg }) {
   const shown = orders.filter(o => f === 'all' || o.status === f || (f === 'pending' && o.status === 'pending'));
   const run = async (key, body, ok) => { setBusy(key); setMsg(''); try { const j = await api(body); await load(); setMsg(ok(j)); } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); };
   return (<div>
+    {d.products.length > 1 && <select style={{ maxWidth: 900, marginBottom: 12 }} value={p?.slug || ''} onChange={e => setEd(d.products.find(x => x.slug === e.target.value))}>{d.products.map(x => <option key={x.slug} value={x.slug}>{x.title}</option>)}</select>}
     {p && <div className="formcard" style={{ maxWidth: 900 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}><div><b>{p.title}</b><br /><small style={{ color: '#666' }}>Sales page: <a href={`/masterclass/${p.slug}`} target="_blank">sommyartacademy.site/masterclass/{p.slug}</a></small></div>
         <div style={{ textAlign: 'right' }}><b style={{ fontSize: 22 }}>{N(total)}</b><br /><small>{paid.length} paid</small></div></div>
