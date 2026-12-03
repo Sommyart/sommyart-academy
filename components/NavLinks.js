@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-const LINKS = [['/courses', 'Courses'], ['/#pricing', 'Pricing', 'pricing'], ['/blog', 'Blog'], ['/refer', 'Refer & Earn']];
-export default function NavLinks() {
+const BASE = [['/courses', 'Courses'], ['/#pricing', 'Pricing', 'pricing'], ['/library', 'Library'], ['/blog', 'Blog'], ['/refer', 'Refer & Earn']];
+export default function NavLinks({ extra = [] }) {
+  const LINKS = [...BASE, ...extra.map(p => [`/p/${p.slug}`, p.title])];
   const path = usePathname(); const [sec, setSec] = useState('');
   useEffect(() => {
     if (path !== '/') { setSec(''); return; }

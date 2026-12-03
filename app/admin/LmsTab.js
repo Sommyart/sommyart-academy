@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 const api = async (body) => { const r = await fetch('/api/admin/lms', { method: 'POST', body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Failed'); return j; };
 const durationOf = (file) => new Promise(res => { const el = document.createElement('video'); el.preload = 'metadata'; el.onloadedmetadata = () => { res(el.duration || 0); URL.revokeObjectURL(el.src); }; el.onerror = () => res(0); el.src = URL.createObjectURL(file); });
 const put = (url, file, onP) => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Type', file.type); x.upload.onprogress = e => e.lengthComputable && onP(e.loaded, e.total); x.onload = () => x.status < 300 ? res() : rej(new Error('Upload failed (' + x.status + ')')); x.onerror = () => rej(new Error('Upload failed. Check your connection, or tap "Allow video uploads" once.')); x.send(file); });
@@ -46,6 +46,29 @@ function QuizEditor({ lesson, onClose, onSaved, setMsg }) {
 }
 export default function LmsTab({ setMsg }) {
   const [data, setData] = useState(null); const [cid, setCid] = useState(''); const [edit, setEdit] = useState(null); const [busy, setBusy] = useState('');
+  const [jobs, setJobs] = useState({}); const running = useRef({}); const [pdf, setPdf] = useState(null);
+  const aq = async (body) => { const r = await fetch('/api/admin/autoquiz', { method: 'POST', body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Failed'); return j; };
+  const setJob = (id, v) => setJobs(x => ({ ...x, [id]: v }));
+  async function runQuiz(id, mode = 'start', force = false) {
+    if (running.current[id]) return; running.current[id] = true;
+    try {
+      let j = mode === 'start' ? await aq({ action: 'start', lesson: id, force }) : { status: 'resume' };
+      if (j.status === 'skipped') { running.current[id] = false; return; }
+      while (true) {
+        setJob(id, { status: j.status === 'resume' ? 'uploading' : j.status, pct: j.size ? Math.round(j.offset_bytes / j.size * 100) : 0, error: j.error });
+        if (j.status === 'done') { setMsg('✨ AI quiz ready. Open 📝 Quiz to check it.'); await load(); break; }
+        if (j.status === 'error') { setMsg('✗ AI quiz: ' + j.error); break; }
+        if (j.status === 'processing') await new Promise(r => setTimeout(r, 5000));
+        j = await aq({ action: 'step', lesson: id });
+      }
+    } catch (x) { setJob(id, { status: 'error', error: x.message }); setMsg('✗ AI quiz: ' + x.message); }
+    running.current[id] = false;
+  }
+  useEffect(() => { aq({ action: 'list' }).then(({ jobs: js }) => { const m = {}; js.forEach(x => { m[x.lesson_id] = x; if (['uploading', 'processing', 'generating'].includes(x.status) && Date.now() - new Date(x.updated_at) < 864e5) runQuiz(x.lesson_id, 'resume'); }); setJobs(m); }).catch(() => {}); }, []);
+  async function attachPdf(l, f) {
+    if (!f) return; setBusy('p' + l.id);
+    try { const u = await api({ type: 'pdf-url', course: cid, mime: f.type, size: f.size }); await put(u.put, f, track(f.name)); await api({ type: 'pdf-save', id: l.id, key: u.key, name: f.name.replace(/\.pdf$/i, '') }); await load(); setMsg('✓ PDF attached.'); if (!l.quiz?.length && !l.video_key) runQuiz(l.id); } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); setUp(null);
+  }
   const [nl, setNl] = useState({ title: '', description: '' }); const [file, setFile] = useState(null); const [up, setUp] = useState(null); const [quizFor, setQuizFor] = useState(null); const [prog, setProg] = useState(null); const [subs, setSubs] = useState(null);
   const track = (name) => { const t0 = Date.now(); setUp({ name, pct: 0, loaded: 0, total: 0, speed: 0 }); return (loaded, total) => { const sec = (Date.now() - t0) / 1000; setUp({ name, loaded, total, pct: Math.min(100, Math.round(loaded / total * 100)), speed: sec > 1 ? loaded / sec : 0 }); }; };
   useEffect(() => { if (!up) return; const h = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h); }, [!!up]);
@@ -59,12 +82,15 @@ export default function LmsTab({ setMsg }) {
     try {
       let video_key = '', duration_sec = '';
       if (file) { duration_sec = String(await durationOf(file) || ''); const u = await api({ type: 'upload-url', course: cid, mime: file.type, size: file.size }); await put(u.put, file, track(file.name)); video_key = u.key; }
-      await api({ type: 'lesson-save', lesson: { course_id: cid, ...nl, video_key, duration_sec } }); setNl({ title: '', description: '' }); setFile(null); e.target.reset(); await load(); setMsg('✓ Lesson added.');
+      const { lesson: made } = await api({ type: 'lesson-save', lesson: { course_id: cid, ...nl, video_key, duration_sec } });
+      if (pdf) { const u = await api({ type: 'pdf-url', course: cid, mime: pdf.type, size: pdf.size }); await put(u.put, pdf, track(pdf.name)); await api({ type: 'pdf-save', id: made.id, key: u.key, name: pdf.name.replace(/\.pdf$/i, '') }); }
+      setNl({ title: '', description: '' }); setFile(null); setPdf(null); e.target.reset(); await load(); setMsg('✓ Lesson added.' + (video_key || pdf ? ' ✨ The AI is now making its quiz.' : ''));
+      if (video_key || pdf) runQuiz(made.id);
     } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); setUp(null);
   }
   async function replaceVideo(l, f) {
     if (!f) return; setBusy(l.id);
-    try { const d = String(await durationOf(f) || ''); const u = await api({ type: 'upload-url', course: cid, mime: f.type, size: f.size }); await put(u.put, f, track(f.name)); await api({ type: 'lesson-save', lesson: { ...l, video_key: u.key, duration_sec: d } }); await load(); setMsg('✓ Video uploaded.'); } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); setUp(null);
+    try { const d = String(await durationOf(f) || ''); const u = await api({ type: 'upload-url', course: cid, mime: f.type, size: f.size }); await put(u.put, f, track(f.name)); await api({ type: 'lesson-save', lesson: { ...l, video_key: u.key, duration_sec: d } }); await load(); setMsg('✓ Video uploaded.' + (l.quiz?.length ? '' : ' ✨ The AI is now making its quiz.')); if (!l.quiz?.length) runQuiz(l.id); } catch (x) { setMsg('✗ ' + x.message); } setBusy(''); setUp(null);
   }
   const doAct = async (body, ok) => { try { await api(body); await load(); if (ok) setMsg(ok); } catch (x) { setMsg('✗ ' + x.message); } };
   return (<div>
@@ -97,10 +123,14 @@ export default function LmsTab({ setMsg }) {
         <UploadBar u={up} />
         {lessons.map((l, i) => <div key={l.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #f0f0f0', flexWrap: 'wrap' }}>
           <b style={{ width: 24 }}>{i + 1}.</b>
-          <span style={{ flex: '1 1 240px' }}>{l.title}<br /><small style={{ color: l.video_key ? '#11834a' : '#b26a00' }}>{l.video_key ? `🎬 Video uploaded ${fmt(l.duration_sec)}` : '⚠️ No video yet'}</small></span>
+          <span style={{ flex: '1 1 240px' }}>{l.title}<br /><small style={{ color: l.video_key ? '#11834a' : '#b26a00' }}>{l.video_key ? `🎬 Video uploaded ${fmt(l.duration_sec)}` : '⚠️ No video yet'}</small>
+            {l.pdf_key && <><br /><small style={{ color: '#11834a' }}>📄 {l.pdf_name || 'PDF notes'} <a href="#" style={{ color: '#c0262d' }} onClick={e => { e.preventDefault(); confirm('Remove this PDF from the lesson?') && doAct({ type: 'pdf-save', id: l.id, key: '', name: '' }, '✓ PDF removed.'); }}>remove</a></small></>}
+            {jobs[l.id] && jobs[l.id].status !== 'done' && <><br /><small style={{ color: jobs[l.id].status === 'error' ? '#c0262d' : '#3B3591' }}>{{ queued: '✨ AI quiz: starting…', uploading: `✨ AI quiz: sending the lesson to the AI ${jobs[l.id].pct || 0}%`, processing: '✨ AI quiz: the AI is watching the lesson…', generating: '✨ AI quiz: writing 7 questions…', error: `⚠️ AI quiz failed: ${jobs[l.id].error || ''}` }[jobs[l.id].status] || ''}</small></>}</span>
           <button className="btn sm" style={{ border: '1px solid #ddd' }} disabled={i === 0} onClick={() => doAct({ type: 'lesson-move', id: l.id, dir: -1 })}>↑</button>
           <button className="btn sm" style={{ border: '1px solid #ddd' }} disabled={i === lessons.length - 1} onClick={() => doAct({ type: 'lesson-move', id: l.id, dir: 1 })}>↓</button>
           <label className="btn btn-dark sm" style={{ cursor: 'pointer' }}>{busy === l.id ? `Uploading ${up?.pct ?? 0}%` : l.video_key ? 'Replace video' : 'Upload video'}<input type="file" accept="video/mp4,video/webm,video/quicktime" hidden disabled={!!busy} onChange={e => replaceVideo(l, e.target.files[0])} /></label>
+          <label className="btn sm" style={{ border: '1px solid #ddd', cursor: 'pointer' }}>{busy === 'p' + l.id ? `PDF ${up?.pct ?? 0}%` : l.pdf_key ? 'Replace PDF' : '+ PDF'}<input type="file" accept="application/pdf" hidden disabled={!!busy} onChange={e => attachPdf(l, e.target.files[0])} /></label>
+          {(l.video_key || l.pdf_key) && <button className="btn sm" style={{ border: '1px solid #c9c4f0', color: '#8B35D7' }} disabled={['uploading', 'processing', 'generating'].includes(jobs[l.id]?.status)} onClick={() => (!l.quiz?.length || confirm('Replace the current quiz with a new AI quiz?')) && runQuiz(l.id, 'start', true)}>✨ {l.quiz?.length ? 'Redo AI quiz' : 'AI quiz'}</button>}
           <button className="btn sm" style={{ border: '1px solid #c9c4f0', color: '#3B3591' }} onClick={() => setQuizFor(l.id)}>📝 Quiz{l.quiz?.length ? ` (${l.quiz.length})` : ''}</button>
           <button className="btn sm" style={{ border: '1px solid #ddd' }} onClick={async () => { const t = prompt('Lesson title', l.title); if (t === null) return; const d = prompt('Lesson notes (optional)', l.description || ''); await doAct({ type: 'lesson-save', lesson: { ...l, title: t, description: d ?? l.description } }, '✓ Lesson updated.'); }}>Edit</button>
           <button className="btn sm" style={{ border: '1px solid #f2b8b8', color: '#c0262d' }} onClick={() => confirm(`Delete lesson "${l.title}"? Students' progress on it will be lost.`) && doAct({ type: 'lesson-delete', id: l.id }, '✓ Lesson deleted.')}>Delete</button>
@@ -110,7 +140,9 @@ export default function LmsTab({ setMsg }) {
           <label>Add a lesson</label>
           <input placeholder="Lesson title, e.g. Day 1: Introduction to AI tools" value={nl.title} onChange={e => setNl({ ...nl, title: e.target.value })} />
           <textarea rows={2} placeholder="Notes for students (optional)" value={nl.description} onChange={e => setNl({ ...nl, description: e.target.value })} style={{ marginTop: 8 }} />
-          <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e => setFile(e.target.files[0] || null)} style={{ marginTop: 8 }} />
+          <small style={{ display: 'block', marginTop: 8 }}>Video</small><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e => setFile(e.target.files[0] || null)} />
+          <small style={{ display: 'block', marginTop: 8 }}>PDF notes (optional)</small><input type="file" accept="application/pdf" onChange={e => setPdf(e.target.files[0] || null)} />
+          <p className="note">✨ When you add a video or PDF, the AI watches or reads it and makes a 7-question quiz automatically. Keep this page open until it says the quiz is ready (a few minutes for long videos).</p>
           <p className="note">Tip: export videos at 720p (MP4) to keep them small and smooth on mobile data. Keep this page open until the upload finishes.</p>
           <button className="btn btn-primary sm" disabled={busy === 'l' || !nl.title.trim()}>{busy === 'l' ? (file ? `Uploading ${up?.pct ?? 0}%…` : 'Saving…') : '+ Add lesson'}</button>
         </form>

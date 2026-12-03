@@ -42,6 +42,7 @@ export default function Player({ course, lessons: init, cert: initCert }) {
       <div className="lms-lesson-head"><div><small>Lesson {idx + 1} of {lessons.length}</small><h2>{L?.title}</h2></div>
         <div style={{ display: 'flex', gap: 8 }}>{idx > 0 && <button className="btn sm" style={{ border: '1px solid #ddd' }} onClick={() => go(idx - 1)}>← Previous</button>}{idx < lessons.length - 1 && (lessons[idx + 1].locked ? <button className="btn sm" disabled title="Finish this lesson's quiz first">🔒 Next lesson</button> : <button className="btn btn-primary sm" onClick={() => go(idx + 1)}>Next lesson →</button>)}</div></div>
       {L?.description && <p className="lms-desc">{L.description}</p>}
+      {L?.has_pdf && !L.locked && <a className="btn sm" style={{ border: '1px solid #c9c4f0', color: '#3B3591', marginBottom: 12 }} href={`/api/lms/pdf?l=${L.id}`} target="_blank" rel="noreferrer">📄 Lesson notes{L.pdf_name ? `: ${L.pdf_name}` : ''}</a>}
       {L?.quiz_count > 0 && (L.completed || L.quiz_score != null
         ? <Quiz key={L.id} lessonId={L.id} onDone={(j) => setLessons(ls => ls.map((x, i) => x.id === L.id ? { ...x, quiz_score: j.score, quiz_total: j.total } : i === idx + 1 ? { ...x, locked: false } : x))} />
         : <div className="quiz-lockd">📝 This lesson has a {L.quiz_count}-question quiz. It opens when you finish watching the video.</div>)}

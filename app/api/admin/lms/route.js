@@ -3,6 +3,7 @@ import { isAdmin, ADMIN_KEY } from '@/lib/admin';
 import { supabase } from '@/lib/supabase';
 import { r2Ready, presignPut, presignGet, setCors, LMS_BUCKET } from '@/lib/r2';
 import { revalidatePath } from 'next/cache';
+import { cleanQuiz } from '@/lib/quiz';
 export const dynamic = 'force-dynamic';
 const bad = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
 const slugify = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -23,16 +24,16 @@ export async function POST(req) {
     case 'lesson-delete': return out(await rpc('lms_lesson_delete', { p_id: b.id }), 'ok');
     case 'lesson-move': return out(await rpc('lms_lesson_move', { p_id: b.id, p_dir: b.dir < 0 ? -1 : 1 }), 'ok');
     case 'quiz-save': {
-      const qs = Array.isArray(b.questions) ? b.questions.slice(0, 30) : null; if (!qs) return bad('Bad quiz');
-      const clean = [];
-      for (const [i, q] of qs.entries()) {
-        const opts = (q.options || []).map(o => String(o || '').trim()).slice(0, 6); const ans = [...new Set((q.answer || []).filter(n => Number.isInteger(n) && n >= 0 && n < opts.length))];
-        if (!String(q.q || '').trim() || opts.length < 2 || opts.some(o => !o)) return bad(`Question ${i + 1}: fill in the question and every option`);
-        if (!ans.length) return bad(`Question ${i + 1}: tick at least one correct answer`);
-        clean.push({ q: String(q.q).trim().slice(0, 500), options: opts.map(o => o.slice(0, 300)), answer: ans.sort(), multi: ans.length > 1 || !!q.multi, why: String(q.why || '').trim().slice(0, 500) });
-      }
+      let clean; try { clean = cleanQuiz(b.questions); } catch (e) { return bad(e.message); }
       return out(await rpc('lms_quiz_save', { p_lesson: b.id, p_questions: clean }), 'ok');
     }
+    case 'pdf-url': {
+      if (!r2Ready()) return bad('Cloudflare storage is not configured', 503);
+      if (b.mime !== 'application/pdf') return bad('Use a PDF file'); if (!(b.size > 0) || b.size > 100 * 1024 ** 2) return bad('PDF must be under 100MB');
+      const key = `courses/${String(b.course).slice(0, 36)}/notes-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.pdf`;
+      return NextResponse.json({ key, put: await presignPut(key, 3600, LMS_BUCKET()) });
+    }
+    case 'pdf-save': return out(await rpc('lms_lesson_pdf', { p_lesson: b.id, p_key: b.key || '', p_name: String(b.name || '').slice(0, 120) }), 'ok');
     case 'submissions': {
       const r = await rpc('lms_sub_admin', { p_course: b.id }); if (r.error) return bad('Could not load submissions');
       const rows = await Promise.all((r.data || []).map(async x => x.kind === 'file' ? { ...x, view: await presignGet(x.file_key, 6 * 3600, LMS_BUCKET()) } : x));
