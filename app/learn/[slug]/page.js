@@ -4,6 +4,7 @@ import Nav from '@/components/Nav';
 import { supabase } from '@/lib/supabase';
 import { ST_COOKIE } from '@/lib/student';
 import Player from './Player';
+import Review from './Review';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Course · Sommyart Academy', robots: { index: false } };
 export default async function Course({ params }) {
@@ -13,5 +14,5 @@ export default async function Course({ params }) {
     const msg = data?.error === 'login' ? ['Please log in', 'Log in to your student portal to watch this course.', '/student', 'Log in'] : data?.error === 'locked' ? ['Course locked', `"${data.title}" is not part of your package yet.`, '/#pricing', 'See packages'] : ['Course not found', 'This course does not exist.', '/learn', 'My courses'];
     return <div className="page"><Nav /><main className="wrap lms-empty"><h1>{msg[0]}</h1><p>{msg[1]}</p><Link className="btn btn-primary" href={msg[2]}>{msg[3]}</Link></main></div>;
   }
-  return <div className="page"><Nav /><Player course={data.course} lessons={data.lessons} cert={data.cert} /></div>;
+  return <div className="page"><Nav /><Player course={data.course} lessons={data.lessons} cert={data.cert} /><div className="wrap"><Review course={data.course.id} title={data.course.title} /></div></div>;
 }
