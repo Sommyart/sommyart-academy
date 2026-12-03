@@ -38,9 +38,9 @@ export default async function Home() {
     <header className="hero v2">
       <div className="wrap">
         <div>
-          <span className="label">PRACTICAL AI TRAINING</span>
+          <span className="label">AI COURSES &amp; DIGITAL SKILLS TRAINING IN NIGERIA</span>
           <h1>From AI creator to AI entrepreneur.</h1>
-          <p className="lead">Practical AI training that pays for itself. Real projects, step-by-step classes you take at your own pace, and a certificate on completion.</p>
+          <p className="lead">Practical AI training in Nigeria that pays for itself: AI video, prompt engineering, vibe coding and digital marketing. Real projects, step-by-step classes you take at your own pace, and a certificate on completion.</p>
           <div className="ctas"><Link prefetch className="btn btn-primary" href="/#pricing">Enroll now</Link><Link className="btn btn-outline-light" href="/courses">View courses</Link></div>
         </div>
         <div><HeroVideo /></div>

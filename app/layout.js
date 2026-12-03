@@ -3,8 +3,9 @@ import RefCapture from '@/components/RefCapture';
 import { Analytics } from '@vercel/analytics/react';
 export const metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'https://www.sommyartacademy.site'),
-  title: 'Sommyart Academy | Unlock Your Future with AI & Digital Skills',
-  description: 'Practical AI training that turns skills into income: AI video, automation, web design and more. Step-by-step classes and a certificate on completion.',
+  title: 'Sommyart Academy | AI Courses & Digital Skills Training in Nigeria',
+  description: 'Learn AI online in Nigeria: AI video creation, prompt engineering, vibe coding, websites with AI and digital marketing. Beginner-friendly courses with a certificate.',
+  keywords: ['AI course in Nigeria', 'AI training in Nigeria', 'AI academy Nigeria', 'prompt engineering course', 'AI video creation course', 'vibe coding course', 'digital marketing course in Nigeria', 'digital skills to learn in Nigeria', 'AI course for beginners', 'Sommyart Academy'],
   openGraph: { title: 'Sommyart Academy | Unlock Your Future with AI & Digital Skills', description: 'Practical AI training that turns skills into income.', url: '/', siteName: 'Sommyart Academy', images: [{ url: '/og-academy.jpg', width: 1200, height: 630 }], type: 'website' },
   twitter: { card: 'summary_large_image', images: ['/og-academy.jpg'] },
 };

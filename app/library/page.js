@@ -4,7 +4,7 @@ import Chat from '@/components/Chat';
 import { libMe, libBooks } from '@/lib/libme';
 import BookActions from './BookActions';
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Library · Sommyart Academy', description: 'Ebooks and guides on AI, prompt engineering, digital creativity, web development and digital marketing from Sommyart Academy.', alternates: { canonical: '/library' } };
+export const metadata = { title: 'AI Ebooks: Prompt Engineering & Vibe Coding · Sommyart Academy Library', description: 'Ebooks and guides on AI, prompt engineering, digital creativity, web development and digital marketing from Sommyart Academy.', alternates: { canonical: '/library' } };
 const naira = (n) => '₦' + Number(n).toLocaleString('en-NG');
 export default async function Library({ searchParams }) {
   const [books, me] = await Promise.all([libBooks(), libMe()]);
