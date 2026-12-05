@@ -1,0 +1,59 @@
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml', 'app/manifest.js']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Check password secret
+        run: |
+          if [ -z "$KS_PASS" ]; then echo "::error::Add the ANDROID_KEYSTORE_PASSWORD secret in GitHub (Settings > Secrets and variables > Actions)"; exit 1; fi
+      - name: Signing key (created once, kept in the repo, protected by the secret password)
+        run: |
+          if [ ! -f android/release.keystore ]; then
+            keytool -genkeypair -v -keystore android/release.keystore -alias sommyart -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Sommyart Academy, O=Sommyart Imagery, L=Enugu, C=NG"
+            NEWKEY=1; echo "NEWKEY=1" >> $GITHUB_ENV
+          fi
+          keytool -list -v -keystore android/release.keystore -alias sommyart -storepass "$KS_PASS" | grep "SHA256:" | head -1 | sed 's/.*SHA256: //' > android/fingerprint.txt
+          cat android/fingerprint.txt
+      - name: Generate Android project
+        run: |
+          cd android && npm init -y >/dev/null && npm i @bubblewrap/core@1.24.1
+          KEYSTORE_PATH=$PWD/release.keystore node build-twa.mjs $RUNNER_TEMP/twa ${{ github.run_number }}
+      - name: Build and sign APK + AAB
+        run: |
+          cd $RUNNER_TEMP/twa && chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks $GITHUB_WORKSPACE/android/release.keystore --ks-key-alias sommyart --ks-pass env:KS_PASS --key-pass env:KS_PASS --out $GITHUB_WORKSPACE/sommyart-academy.apk aligned.apk
+          jarsigner -keystore $GITHUB_WORKSPACE/android/release.keystore -storepass "$KS_PASS" -keypass "$KS_PASS" app/build/outputs/bundle/release/app-release.aab sommyart
+          cp app/build/outputs/bundle/release/app-release.aab $GITHUB_WORKSPACE/sommyart-academy.aab
+      - name: Save signing key and fingerprint to the repo
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add android/release.keystore android/fingerprint.txt
+          git diff --cached --quiet || (git commit -m "Android signing key fingerprint [skip ci]" && git push)
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ github.run_number }}
+          name: Sommyart Academy Android v1.0.${{ github.run_number }}
+          files: |
+            sommyart-academy.apk
+            sommyart-academy.aab
+          make_latest: true
