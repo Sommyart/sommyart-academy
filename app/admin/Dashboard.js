@@ -16,6 +16,7 @@ import McSalesTab from './McSalesTab';
 import LibraryTab from './LibraryTab';
 import PagesTab from './PagesTab';
 import RatingsTab from './RatingsTab';
+import NotifyTab from './NotifyTab';
 const act = async (body) => { const r = await fetch('/api/admin/action', { method: 'POST', body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Failed'); return j; };
 export default function Dashboard({ rows: init, subs, posts, reviews, students, jobs, refdata, courses, mcs, certs, settings, mail, err, base, mcRevenue }) {
   const [rows, setRows] = useState(init); const [tab, setTab] = useState('pending'); const [busy, setBusy] = useState(''); const [msg, setMsg] = useState('');
@@ -44,7 +45,7 @@ export default function Dashboard({ rows: init, subs, posts, reviews, students, 
         <div className="kpi"><b>{rows.filter(r=>r.status==='approved'&&r.bootcamp).length} 🏕️</b><span>Bootcamp students</span></div>
         <div className="kpi"><b>{naira(revenue)}</b><span>Confirmed revenue</span></div>
       </div>
-      <div className="tabs">{[['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['all','All'],['students',`Students${students.filter(x=>x.verified&&!x.badge).length?' 🔔'+students.filter(x=>x.verified&&!x.badge).length:''}`],['referrals',`Referrals${refdata.payouts.filter(p=>p.status==='pending').length?' 💸'+refdata.payouts.filter(p=>p.status==='pending').length:''}`],['mcsales','🎟 Masterclass sales'],['launchpad','🎓 Launchpad'],['lms','🎬 LMS'],['library','📚 Library'],['pages','🧩 Page builder'],['ratings','⭐ Course ratings'],['certs','🏆 Certificates'],['jobs','Jobs'],['courses','Courses'],['blog','Blog'],['reviews','Reviews'],['subscribers','Subscribers'],['newsletter','Send email'],['settings','Settings']].map(([k,l])=><button key={k} className={tab===k?'on':''} onClick={()=>{setTab(k);setMsg('')}}>{l}{['pending','approved','rejected'].includes(k)?` (${cnt(k)})`:''}</button>)}</div>
+      <div className="tabs">{[['pending','Pending'],['approved','Approved'],['rejected','Rejected'],['all','All'],['students',`Students${students.filter(x=>x.verified&&!x.badge).length?' 🔔'+students.filter(x=>x.verified&&!x.badge).length:''}`],['referrals',`Referrals${refdata.payouts.filter(p=>p.status==='pending').length?' 💸'+refdata.payouts.filter(p=>p.status==='pending').length:''}`],['mcsales','🎟 Masterclass sales'],['launchpad','🎓 Launchpad'],['lms','🎬 LMS'],['library','📚 Library'],['pages','🧩 Page builder'],['ratings','⭐ Course ratings'],['notify','🔔 Notifications'],['certs','🏆 Certificates'],['jobs','Jobs'],['courses','Courses'],['blog','Blog'],['reviews','Reviews'],['subscribers','Subscribers'],['newsletter','Send email'],['settings','Settings']].map(([k,l])=><button key={k} className={tab===k?'on':''} onClick={()=>{setTab(k);setMsg('')}}>{l}{['pending','approved','rejected'].includes(k)?` (${cnt(k)})`:''}</button>)}</div>
       {msg && <p style={{margin:'0 0 14px',fontWeight:600}}>{msg}</p>}
       {['pending','approved','all'].includes(tab) && <AddStudent setMsg={setMsg} onAdded={(row)=>{setRows([row,...rows]);setTab('approved')}} />}
       {['pending','approved','rejected','all'].includes(tab) && (list.length ? list.map(r => {
@@ -69,6 +70,7 @@ export default function Dashboard({ rows: init, subs, posts, reviews, students, 
       {tab === 'library' && <LibraryTab setMsg={setMsg} />}
       {tab === 'pages' && <PagesTab setMsg={setMsg} />}
       {tab === 'ratings' && <RatingsTab setMsg={setMsg} />}
+      {tab === 'notify' && <NotifyTab setMsg={setMsg} />}
       {tab === 'certs' && <CertsTab mcs={mcs} certs={certs} students={students} setMsg={setMsg} />}
       {tab === 'blog' && <BlogTab posts={posts} setMsg={setMsg} />}
       {tab === 'subscribers' && <SubsTab subs={subs} />}
