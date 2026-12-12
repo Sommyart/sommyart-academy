@@ -65,5 +65,5 @@ jobs:
           git config user.name "github-actions"; git config user.email "actions@github.com"
           git add public/downloads/sommyart-academy.apk
           git commit -m "Update the Android APK on the website" || exit 0
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
