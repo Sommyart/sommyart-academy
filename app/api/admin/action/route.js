@@ -85,6 +85,7 @@ export async function POST(req) {
     if (!st.first || !st.surname || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(st.email || '')) return bad('Fill in name and a valid email');
     const { data: row, error } = await supabase.rpc('admin_add_student', { k, p: st });
     if (error || !row) return bad('Could not add student');
+    if (String(st.other || '').trim()) { await supabase.rpc('set_other_name', { k, p_email: row.email, p_other: String(st.other) }); row.other_name = String(st.other).trim(); }
     await addStudentContact(row.email, row.first_name || row.full_name || st.first);
     let emailed = false;
     if (st.notify && mailReady()) { try { const s = await getSettings(); const ls = links(row.package === 'vip' ? s.vip_links : s.regular_links); await send(row.email, 'Welcome to Sommyart Academy 🎉 Your classroom access', tplWelcome(row, ls)); emailed = true; } catch {} }

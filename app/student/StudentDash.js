@@ -6,7 +6,7 @@ import Icon from '@/components/Icon';
 const call = async (body) => { const r = await fetch('/api/student', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; };
 export const Badge = ({ b }) => b ? <span className={'sbadge ' + b}><Icon name={b === 'vip' ? 'Sparkles' : 'GraduationCap'} size={14} /> {b === 'vip' ? 'VIP Student' : 'Regular Student'}</span> : <span className="sbadge pending">Badge pending</span>;
 export default function StudentDash({ me, classrooms, certs = [], lp = null }) {
-  const [p, setP] = useState({ first: me.first_name, last: me.last_name, photo: me.photo_url || '' });
+  const [p, setP] = useState({ first: me.first_name, last: me.last_name, other: me.other_name || '', photo: me.photo_url || '' });
   const [fb, setFb] = useState(me.feedback || ''); const [msg, setMsg] = useState({}); const [busy, setBusy] = useState('');
   const say = (k, m) => setMsg(x => ({ ...x, [k]: m }));
   async function photo(e) {
@@ -52,7 +52,7 @@ export default function StudentDash({ me, classrooms, certs = [], lp = null }) {
           : <p className="note">{me.completed ? 'You have completed your course. Your certificate is being prepared and will appear here and in your email.' : 'Complete your course and your certificate will appear here and be emailed to you.'}</p>}
       </section>
       <section className="formcard"><h3><Icon name="Users" size={20} /> My profile</h3>
-        <form onSubmit={saveProfile}><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}><div><label>First name</label><input required value={p.first} onChange={e => setP({ ...p, first: e.target.value })} /></div><div><label>Surname</label><input required value={p.last} onChange={e => setP({ ...p, last: e.target.value })} /></div></div>
+        <form onSubmit={saveProfile}><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}><div><label>First name</label><input required value={p.first} onChange={e => setP({ ...p, first: e.target.value })} /></div><div><label>Surname</label><input required value={p.last} onChange={e => setP({ ...p, last: e.target.value })} /></div><div><label>Other name <small style={{color:'#888',fontWeight:400}}>(optional)</small></label><input value={p.other} onChange={e => setP({ ...p, other: e.target.value })} /></div></div>
           <p className="note">Tap your picture at the top to change your photo.</p>
           <button className="btn btn-dark sm" style={{ marginTop: 10 }} disabled={busy === 'p'}>Save</button>{msg.p && <p className="note">{msg.p}</p>}</form>
       </section>

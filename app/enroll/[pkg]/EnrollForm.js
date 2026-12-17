@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { PACKAGES, naira } from '@/lib/config';
 export default function EnrollForm({ pkg, bank, refCode, paystack }) {
   const p = PACKAGES[pkg]; const r = useRouter();
-  const [f, setF] = useState({ first: '', surname: '', email: '', gender: '', phone: '' });
+  const [f, setF] = useState({ first: '', surname: '', other: '', email: '', gender: '', phone: '' });
   const [file, setFile] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [copied, setCopied] = useState(false);
   const ready = bank.number && bank.bank;
   const [method, setMethod] = useState(paystack ? 'paystack' : 'transfer'); const instant = method === 'paystack';
@@ -58,6 +58,7 @@ export default function EnrollForm({ pkg, bank, refCode, paystack }) {
       <span className="eyebrow">{instant ? 'Step 2 · Your details' : 'Step 3 · After paying, upload your receipt'}</span>
       <h2 style={{fontSize:22}}>Your details</h2>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><div><label>First name</label><input required value={f.first} onChange={e=>setF({...f,first:e.target.value})} placeholder="e.g. Chiamaka" /></div><div><label>Surname</label><input required value={f.surname} onChange={e=>setF({...f,surname:e.target.value})} placeholder="e.g. Okafor" /></div></div>
+      <label>Other name <small style={{color:'#888',fontWeight:400}}>(optional)</small></label><input value={f.other} onChange={e=>setF({...f,other:e.target.value})} placeholder="e.g. Adaeze" />
       <label>Email address (for your Google Classroom access)</label><input required type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="you@gmail.com" />
       <label>Gender</label><select required value={f.gender} onChange={e=>setF({...f,gender:e.target.value})}><option value="" disabled>Select gender</option><option>Male</option><option>Female</option></select>
       <label>Phone number (WhatsApp)</label><input required inputMode="tel" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="+234 80..." />

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-const empty = { first: '', surname: '', email: '', gender: '', phone: '', package: 'regular', kind: 'paid', notify: true };
+const empty = { first: '', surname: '', other: '', email: '', gender: '', phone: '', package: 'regular', kind: 'paid', notify: true };
 export default function AddStudent({ onAdded, setMsg }) {
   const [open, setOpen] = useState(false); const [f, setF] = useState(empty); const [busy, setBusy] = useState(false);
   const set = (k) => ({ value: f[k], onChange: (e) => setF({ ...f, [k]: e.target.value }) });
@@ -14,7 +14,7 @@ export default function AddStudent({ onAdded, setMsg }) {
   return (<form className="formcard" onSubmit={go} style={{ maxWidth: 720, marginBottom: 18 }}>
     <h3>Add a student</h3><p className="note">For students who paid outside the website or are on a scholarship. They can then create their student account.</p>
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-      <div><label>First name</label><input required {...set('first')} /></div><div><label>Surname</label><input required {...set('surname')} /></div>
+      <div><label>First name</label><input required {...set('first')} /></div><div><label>Surname</label><input required {...set('surname')} /></div><div><label>Other name <small style={{color:'#888',fontWeight:400}}>(optional)</small></label><input {...set('other')} /></div>
       <div><label>Email</label><input required type="email" {...set('email')} /></div><div><label>Phone number</label><input required {...set('phone')} placeholder="+234 80..." /></div>
       <div><label>Gender</label><select required {...set('gender')}><option value="" disabled>Select</option><option>Male</option><option>Female</option></select></div>
       <div><label>Package</label><select {...set('package')}><option value="regular">Regular</option><option value="vip">VIP</option></select></div>

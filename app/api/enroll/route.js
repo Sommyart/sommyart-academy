@@ -7,6 +7,7 @@ export async function POST(req) {
   if (!PACKAGES[b.pkg] || !b.first || !b.surname || !b.email || !b.phone || !['Male', 'Female'].includes(b.gender) || !b.receipt) return NextResponse.json({ error: 'Please fill in all fields.' }, { status: 400 });
   const { data: id, error } = await supabase.rpc('submit_enrollment', { p_first: String(b.first), p_surname: String(b.surname), p_email: b.email, p_gender: b.gender, p_phone: b.phone, p_package: b.pkg, p_receipt: b.receipt, p_ref: String(b.ref || '').slice(0, 60) || null });
   if (error) return NextResponse.json({ error: 'Could not save your details. Please try again.' }, { status: 400 });
+  if (String(b.other || '').trim()) await supabase.rpc('set_other_name', { k: process.env.ADMIN_KEY, p_email: b.email, p_other: String(b.other) });
   const name = `${b.first} ${b.surname}`;
   const e = { full_name: name, email: b.email, phone: b.phone, package: b.pkg, amount: PACKAGES[b.pkg].price };
   const url = `${SUPABASE_URL}/storage/v1/object/public/receipts/${b.receipt}`;

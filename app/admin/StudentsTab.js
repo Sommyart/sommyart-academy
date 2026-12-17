@@ -21,7 +21,7 @@ export default function StudentsTab({ students: init, setMsg }) {
     if (!confirm(`Decline ${s.first_name} ${s.last_name}? Their account will be deleted (no email is sent).`)) return;
     setBusy(s.id); try { await act({ type: 'signup-decline', id: s.id }); setList(l => l.filter(x => x.id !== s.id)); setMsg(`✓ ${s.first_name}'s sign-up declined.`); } catch (x) { setMsg('✗ ' + x.message); } setBusy('');
   }
-  const shown = list.filter(s => (f === 'all' || (f === 'pending' ? !s.badge && s.verified : f === 'unverified' ? !s.verified : s.badge === f)) && (s.email + s.first_name + s.last_name).toLowerCase().includes(q.toLowerCase()));
+  const shown = list.filter(s => (f === 'all' || (f === 'pending' ? !s.badge && s.verified : f === 'unverified' ? !s.verified : s.badge === f)) && (s.email + s.first_name + (s.other_name || '') + s.last_name).toLowerCase().includes(q.toLowerCase()));
   const pending = list.filter(s => s.verified && !s.badge).length;
   return (<div>
     {pending > 0 && <div className="banner" style={{ marginTop: 0, marginBottom: 14 }}>🔔 {pending} new sign-up{pending > 1 ? 's' : ''} waiting for approval. Use the "Approve as" buttons below.</div>}
@@ -31,7 +31,7 @@ export default function StudentsTab({ students: init, setMsg }) {
     </div>
     {shown.length ? shown.map(s => <div key={s.id} className="row-card st-card">
       {s.photo_url ? <img src={opt(s.photo_url, 96)} alt="" className="st-av" style={{ borderRadius: '50%', objectFit: 'cover' }} /> : <span className="thumb st-av" style={{ borderRadius: '50%' }}>{s.first_name[0]}{s.last_name[0]}</span>}
-      <div><b>{s.first_name} {s.last_name}</b> {s.badge ? <span className={'pill ' + s.badge}>{s.badge.toUpperCase()}</span> : s.verified ? <span className="pill pending">awaiting approval</span> : <span className="pill rejected">email not confirmed</span>} {s.scholarship && <span className="pill schol">🎓 Scholarship</span>} {s.bootcamp && <span className="pill boot">🏕️ Bootcamp</span>} {s.completed && <span className="pill approved">completed</span>}
+      <div><b>{s.first_name} {s.other_name ? s.other_name + ' ' : ''}{s.last_name}</b> {s.badge ? <span className={'pill ' + s.badge}>{s.badge.toUpperCase()}</span> : s.verified ? <span className="pill pending">awaiting approval</span> : <span className="pill rejected">email not confirmed</span>} {s.scholarship && <span className="pill schol">🎓 Scholarship</span>} {s.bootcamp && <span className="pill boot">🏕️ Bootcamp</span>} {s.completed && <span className="pill approved">completed</span>}
         <div style={{ fontSize: 13, color: '#555' }}>{s.email}{s.phone ? ' · ' + s.phone : ''}{s.gender ? ' · ' + s.gender : ''} · joined {new Date(s.created_at).toLocaleDateString('en-NG')}{s.paid ? <> · <b style={{ color: '#11834a' }}>paid {s.paid.toUpperCase()}</b></> : ' · no matching payment found'}</div>
         {s.certificate_url && <a href={s.certificate_url} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>View certificate</a>}</div>
       <div className="acts">

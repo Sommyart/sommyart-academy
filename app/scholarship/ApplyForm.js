@@ -4,7 +4,7 @@ const OCC = ['Student', 'Graduate / job seeker', 'Employed', 'Business owner / f
 const DEV = ['Laptop or computer + internet', 'Smartphone only + internet', 'Limited internet access'];
 const HEARD = ['WhatsApp', 'Instagram', 'Facebook', 'TikTok', 'LinkedIn', 'Friend or referral', 'Other'];
 export default function ApplyForm() {
-  const [f, setF] = useState({ first: '', surname: '', email: '', phone: '', gender: '', location: '', occupation: '', why: '', goal: '', device: '', heard: '', agree: false });
+  const [f, setF] = useState({ first: '', surname: '', other: '', email: '', phone: '', gender: '', location: '', occupation: '', why: '', goal: '', device: '', heard: '', agree: false });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [done, setDone] = useState(false);
   const v = (k) => ({ value: f[k], onChange: (e) => setF({ ...f, [k]: e.target.value }) });
   async function submit(e) {
@@ -17,6 +17,7 @@ export default function ApplyForm() {
     <div className="lp-grid">
       <div><label>First name *</label><input required {...v('first')} /></div>
       <div><label>Surname *</label><input required {...v('surname')} /></div>
+      <div><label>Other name <small style={{color:'#888',fontWeight:400}}>(optional)</small></label><input {...v('other')} /></div>
       <div><label>Email address *</label><input required type="email" {...v('email')} /></div>
       <div><label>WhatsApp number *</label><input required type="tel" {...v('phone')} placeholder="e.g. 0803 000 0000" /></div>
       <div><label>Gender *</label><select required {...v('gender')}><option value="">Select…</option><option>Male</option><option>Female</option></select></div>

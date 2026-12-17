@@ -10,6 +10,7 @@ export async function POST(req) {
   if (!b.agree) return NextResponse.json({ error: 'Please confirm you understand the ₦5,000 admission fee.' }, { status: 400 });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
   const { data, error } = await supabase.rpc('lp_apply', { k: process.env.ADMIN_KEY, p, p_ip: ip });
+  if (!error && String(b.other || '').trim()) await supabase.rpc('set_other_name', { k: process.env.ADMIN_KEY, p_email: p.email, p_other: String(b.other) });
   if (error) return NextResponse.json({ error: 'Could not submit. Please try again.' }, { status: 400 });
   if (data?.error) return NextResponse.json({ error: data.error }, { status: 400 });
   await Promise.allSettled([send(p.email, 'We received your scholarship application ✅', tplLpReceived({ first_name: p.first })), send(process.env.ADMIN_EMAIL || 'josiahbenmoshe@gmail.com', `🎓 New Launchpad application: ${p.first} ${p.surname}`, wrap('New scholarship application', `<p><b>${p.first} ${p.surname}</b> (${p.email}) applied for the Launchpad Scholarship. Review it in admin → Launchpad.</p>`))]);

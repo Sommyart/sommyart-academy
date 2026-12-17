@@ -16,6 +16,7 @@ export async function POST(req) {
     if (!b.first || !b.last) return err('Enter your first name and surname.');
     const { data, error } = await supabase.rpc('st_signup', { k: K(), p_email: email, p_pw: String(b.password || ''), p_first: String(b.first), p_last: String(b.last), p_gender: String(b.gender || ''), p_phone: String(b.phone || ''), p_code: String(b.code || '') || null });
     if (error) return err('Could not create account. Try again.'); if (data.need_code) return NextResponse.json({ need_code: true, error: data.error }, { status: 400 }); if (data.error) return err(data.error);
+    if (String(b.other || '').trim()) await supabase.rpc('set_other_name', { k: K(), p_email: email, p_other: String(b.other) });
     try { await send(email, `${data.otp} is your Sommyart Academy code`, tplOtp(b.first, data.otp)); } catch { return err('Could not send the code email. Try again shortly.'); }
     return NextResponse.json({ ok: true });
   }
@@ -57,6 +58,7 @@ export async function POST(req) {
     const R2 = (process.env.R2_PUBLIC_URL || '').replace(/\/$/, '');
     if (photo && !photo.startsWith(`${SUPABASE_URL}/storage/v1/object/public/media/avatars/`) && !(R2 && photo.startsWith(`${R2}/avatars/`))) return err('Invalid photo.');
     if (!b.first || !b.last) return err('Name is required.');
+    if (b.other !== undefined) await supabase.rpc('st_other_name', { k: K(), p_token: token, p_other: String(b.other || '') });
     const { error } = await supabase.rpc('st_profile', { k: K(), p_token: token, p_first: String(b.first), p_last: String(b.last), p_photo: photo });
     if (error) return err('Please log in again.', 401); revalidatePath('/'); return NextResponse.json({ ok: true });
   }
