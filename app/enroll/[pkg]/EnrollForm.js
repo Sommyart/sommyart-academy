@@ -9,6 +9,7 @@ export default function EnrollForm({ pkg, bank, refCode, paystack }) {
   const [file, setFile] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [copied, setCopied] = useState(false);
   const ready = bank.number && bank.bank;
   const [method, setMethod] = useState(paystack ? 'paystack' : 'transfer'); const instant = method === 'paystack';
+  const [lead, setLead] = useState('');
   const [referred, setReferred] = useState(!!refCode); const [ref, setRef] = useState(refCode || '');
   useEffect(() => { const u = new URLSearchParams(location.search).get('ref'); if (u) { setRef(u.toUpperCase().slice(0, 20)); setReferred(true); return; } try { const r = localStorage.getItem('sa_ref'); if (r) { setRef(r); setReferred(true); } } catch {} }, []);
   async function submit(e) {
@@ -59,7 +60,7 @@ export default function EnrollForm({ pkg, bank, refCode, paystack }) {
       <h2 style={{fontSize:22}}>Your details</h2>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}><div><label>First name</label><input required value={f.first} onChange={e=>setF({...f,first:e.target.value})} placeholder="e.g. Chiamaka" /></div><div><label>Surname</label><input required value={f.surname} onChange={e=>setF({...f,surname:e.target.value})} placeholder="e.g. Okafor" /></div></div>
       <label>Other name <small style={{color:'#888',fontWeight:400}}>(optional)</small></label><input value={f.other} onChange={e=>setF({...f,other:e.target.value})} placeholder="e.g. Adaeze" />
-      <label>Email address (for your Google Classroom access)</label><input required type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} placeholder="you@gmail.com" />
+      <label>Email address (for your Google Classroom access)</label><input required type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} onBlur={()=>{ const em=f.email.trim().toLowerCase(); if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) && em!==lead){ setLead(em); fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,first:f.first,pkg})}).catch(()=>{}); } }} placeholder="you@gmail.com" />
       <label>Gender</label><select required value={f.gender} onChange={e=>setF({...f,gender:e.target.value})}><option value="" disabled>Select gender</option><option>Male</option><option>Female</option></select>
       <label>Phone number (WhatsApp)</label><input required inputMode="tel" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="+234 80..." />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" style={{ width: 'auto' }} checked={referred} onChange={e => setReferred(e.target.checked)} /> Someone referred me (optional)</label>
@@ -72,6 +73,7 @@ export default function EnrollForm({ pkg, bank, refCode, paystack }) {
       {err && <p className="err">{err}</p>}
       <button className="btn btn-primary" style={{width:'100%',justifyContent:'center',marginTop:20}} disabled={busy}>{instant ? (busy ? 'Opening Paystack…' : `Pay ${naira(p.price)} securely →`) : (busy ? 'Submitting…' : 'Submit payment')}</button>
       <p className="note">Use a Gmail address if you can, since Google Classroom works best with Google accounts.</p>
+      <p className="note" style={{fontSize:12}}>If you don't finish registering, we may send you a reminder by email. You can unsubscribe anytime.</p>
     </form>
   </div></>);
 }
