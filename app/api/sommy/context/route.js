@@ -6,6 +6,7 @@ import { PACKAGES, naira, BRAND } from '@/lib/config';
 import { getSettings } from '@/lib/supabase';
 import { LP_FEE } from '@/lib/launchpad';
 import { WA_COMMUNITY } from '@/lib/guide';
+import { HELPDESK } from '@/lib/helpdesk';
 export const revalidate = 300;
 const SITE = 'https://www.sommyartacademy.site';
 const wat = (d) => new Date(d).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', dateStyle: 'long', timeStyle: 'short' }) + ' WAT';
@@ -47,5 +48,6 @@ export async function GET() {
   L.push('', 'CONTACT');
   L.push(`- WhatsApp: +${BRAND.whatsapp} · Email: ${BRAND.email} · Socials: @${BRAND.handle} · WhatsApp Community: ${WA_COMMUNITY}`);
   if (posts.length) { L.push('', 'LATEST FREE BLOG TUTORIALS'); for (const p of posts) L.push(`- ${p.title}: ${SITE}/blog/${p.slug}`); }
+  L.push(HELPDESK);
   return new NextResponse(L.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 's-maxage=300, stale-while-revalidate=600' } });
 }
